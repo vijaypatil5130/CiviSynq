@@ -17,6 +17,8 @@ function AdminDashboard() {
   const [updatingId, setUpdatingId] = useState(null);
   const [duplicateQueue, setDuplicateQueue] = useState([]);
   const [recurringIssues, setRecurringIssues] = useState([]);
+  const [assetHealth, setAssetHealth] = useState([]);
+  const [assetHealthLoading, setAssetHealthLoading] = useState(true);
 
   const token = localStorage.getItem('token');
   const user = JSON.parse(localStorage.getItem('user') || 'null');
@@ -59,15 +61,20 @@ function AdminDashboard() {
     const loadCivicInsights = async () => {
       try {
         const headers = { Authorization: `Bearer ${token}` };
-        const [duplicateResponse, memoryResponse] = await Promise.all([
+        const [duplicateResponse, memoryResponse, healthResponse] = await Promise.all([
           fetch(`${API_URL}/admin/duplicate-reviews`, { headers }),
-          fetch(`${API_URL}/admin/civic-memory`, { headers })
+          fetch(`${API_URL}/admin/civic-memory`, { headers }),
+          fetch(`${API_URL}/admin/asset-health`, { headers })
         ]);
         const duplicateData = await duplicateResponse.json();
         const memoryData = await memoryResponse.json();
+        const healthData = await healthResponse.json();
         if (duplicateResponse.ok) setDuplicateQueue(duplicateData.complaints || []);
         if (memoryResponse.ok) setRecurringIssues(memoryData.recurringIssues || []);
+        if (healthResponse.ok) setAssetHealth(healthData.assets || []);
+        else console.error(healthData.message || 'Unable to load asset health.');
       } catch (error) { console.error('Civic insights load failed:', error); }
+      finally { setAssetHealthLoading(false); }
     };
     loadCivicInsights();
   }, [navigate, token, user?.role, fetchComplaints]);
@@ -332,6 +339,48 @@ function AdminDashboard() {
               </div>)}
             </div>
           </div>
+        </section>
+
+        <section className="admin-complaints" style={{ marginBottom: 24 }}>
+          <div className="admin-section-heading">
+            <div>
+              <p className="admin-eyebrow">PROACTIVE CIVIC INTELLIGENCE</p>
+              <h2>Public Asset Health Monitor</h2>
+              <p>Location-based risk estimates from complaint history. These are indicators for inspection, not physical asset inspections.</p>
+            </div>
+          </div>
+          {assetHealthLoading ? (
+            <p>Calculating asset health indicators...</p>
+          ) : assetHealth.length === 0 ? (
+            <div className="admin-empty"><h3>Not enough complaint data yet</h3><p>As reports accumulate, CiviSynq will identify locations that may need inspection.</p></div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
+              {assetHealth.map((asset) => {
+                const riskColor = asset.riskLevel === 'Critical' ? '#b91c1c' : asset.riskLevel === 'Needs Attention' ? '#b45309' : '#15803d';
+                return (
+                  <article key={asset.key} style={{ border: '1px solid #dbe3ee', borderRadius: 14, padding: 18, background: '#fff' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: riskColor, background: `${riskColor}15`, borderRadius: 20, padding: '6px 10px' }}>{asset.riskLevel}</span>
+                      <strong style={{ fontSize: 25, color: riskColor }}>{asset.healthScore}<small style={{ fontSize: 12 }}>/100</small></strong>
+                    </div>
+                    <h3 style={{ margin: '14px 0 5px' }}>{asset.category}</h3>
+                    <p style={{ margin: '0 0 12px', color: '#475569' }}>{asset.location}</p>
+                    <div style={{ height: 9, background: '#e2e8f0', borderRadius: 10, overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${asset.healthScore}%`, background: riskColor, borderRadius: 10 }} />
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14, fontSize: 13 }}>
+                      <span><strong>{asset.totalReports}</strong> reports</span>
+                      <span><strong>{asset.unresolvedReports}</strong> unresolved</span>
+                      <span><strong>{asset.recurringReports}</strong> repeat reports</span>
+                      <span><strong>{asset.oldestUnresolvedDays}</strong> days oldest open</span>
+                    </div>
+                    <p style={{ margin: '14px 0 0', fontSize: 13, color: '#334155' }}><strong>Suggested action:</strong> {asset.recommendation}</p>
+                    <p style={{ margin: '8px 0 0', fontSize: 11, color: '#64748b' }}>Risk estimate based on complaint volume, category, repeat reports and unresolved age.</p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className="admin-complaints">
