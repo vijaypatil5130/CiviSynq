@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AdminComplaintMap from '../components/AdminComplaintMap';
@@ -16,6 +15,8 @@ function AdminDashboard() {
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+  const [duplicateQueue, setDuplicateQueue] = useState([]);
+  const [recurringIssues, setRecurringIssues] = useState([]);
 
   const token = localStorage.getItem('token');
   const user = JSON.parse(localStorage.getItem('user') || 'null');
@@ -55,7 +56,35 @@ function AdminDashboard() {
     }
 
     fetchComplaints();
+    const loadCivicInsights = async () => {
+      try {
+        const headers = { Authorization: `Bearer ${token}` };
+        const [duplicateResponse, memoryResponse] = await Promise.all([
+          fetch(`${API_URL}/admin/duplicate-reviews`, { headers }),
+          fetch(`${API_URL}/admin/civic-memory`, { headers })
+        ]);
+        const duplicateData = await duplicateResponse.json();
+        const memoryData = await memoryResponse.json();
+        if (duplicateResponse.ok) setDuplicateQueue(duplicateData.complaints || []);
+        if (memoryResponse.ok) setRecurringIssues(memoryData.recurringIssues || []);
+      } catch (error) { console.error('Civic insights load failed:', error); }
+    };
+    loadCivicInsights();
   }, [navigate, token, user?.role, fetchComplaints]);
+
+  const reviewDuplicate = async (complaintId, masterComplaintId, action) => {
+    try {
+      const response = await fetch(`${API_URL}/admin/${complaintId}/${action === 'merge' ? 'merge-duplicate' : 'reject-duplicate'}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ masterComplaintId })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Review action failed.');
+      setDuplicateQueue((items) => items.filter((item) => item._id !== complaintId));
+      fetchComplaints(true);
+      alert(data.message);
+    } catch (error) { alert(error.message); }
+  };
 
   const updateStatus = async (complaintId, status) => {
     try {
@@ -273,6 +302,36 @@ function AdminDashboard() {
           )}
 
           {loading && <p>Loading complaint locations...</p>}
+        </section>
+
+        <section className="admin-complaints" style={{ marginBottom: 24 }}>
+          <div className="admin-section-heading"><div><p className="admin-eyebrow">CIVISYNQ INTELLIGENCE</p><h2>Duplicate Review & Civic Memory</h2><p>Review possible duplicate reports and identify locations with recurring civic issues.</p></div></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
+            <div style={{ border: '1px solid #dbe3ee', borderRadius: 12, padding: 16 }}>
+              <h3>Possible Duplicates ({duplicateQueue.length})</h3>
+              {duplicateQueue.length === 0 && <p>No reports waiting for duplicate review.</p>}
+              {duplicateQueue.map((item) => <div key={item._id} style={{ borderTop: '1px solid #e2e8f0', padding: '12px 0' }}>
+                <strong>{item.title}</strong><p>{item.category} · {item.location}</p>
+                <label style={{ display: 'block', marginBottom: 5 }}>Merge into canonical complaint</label>
+                <select id={`master-${item._id}`} defaultValue="" style={{ width: '100%', padding: 8 }}>
+                  <option value="">Choose matching complaint</option>
+                  {complaints.filter((candidate) => candidate._id !== item._id && candidate.category === item.category && !candidate.duplicateOf).map((candidate) => <option key={candidate._id} value={candidate._id}>{candidate.title} — {candidate.location}</option>)}
+                </select>
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <button type="button" onClick={() => { const selected = document.getElementById(`master-${item._id}`)?.value; if (!selected) return alert('Select the original complaint first.'); reviewDuplicate(item._id, selected, 'merge'); }}>Confirm & Link</button>
+                  <button type="button" onClick={() => reviewDuplicate(item._id, null, 'reject')}>Reject</button>
+                </div>
+              </div>)}
+            </div>
+            <div style={{ border: '1px solid #dbe3ee', borderRadius: 12, padding: 16 }}>
+              <h3>Recurring Issue Locations ({recurringIssues.length})</h3>
+              <p style={{ fontSize: 13 }}>Civic Memory groups reports with the same category and location text. Check the report history before arranging an inspection.</p>
+              {recurringIssues.length === 0 && <p>No repeated locations identified yet.</p>}
+              {recurringIssues.map((item, index) => <div key={`${item.category}-${item.location}-${index}`} style={{ borderTop: '1px solid #e2e8f0', padding: '10px 0' }}>
+                <strong>{item.category} — {item.location}</strong><p>{item.reports.length} reports · latest status: {item.latestStatus}</p>
+              </div>)}
+            </div>
+          </div>
         </section>
 
         <section className="admin-complaints">

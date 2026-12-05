@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 
 // Comment schema
@@ -76,6 +75,14 @@ const complaintSchema = new mongoose.Schema(
       enum: ['Pending', 'In Progress', 'Resolved'],
       default: 'Pending'
     },
+
+    // Duplicate review and Civic Memory metadata
+    duplicateOf: { type: mongoose.Schema.Types.ObjectId, ref: 'Complaint', default: null },
+    duplicateComplaints: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Complaint' }],
+    duplicateReviewStatus: { type: String, enum: ['None', 'Pending Review', 'Confirmed', 'Rejected'], default: 'None' },
+    recurrenceCount: { type: Number, default: 0 },
+    recurrenceHistory: [{ complaint: { type: mongoose.Schema.Types.ObjectId, ref: 'Complaint' }, status: String, reportedAt: Date }],
+    statusHistory: [{ status: String, changedAt: { type: Date, default: Date.now } }],
 
     // Citizens who support this complaint
     supportedBy: {

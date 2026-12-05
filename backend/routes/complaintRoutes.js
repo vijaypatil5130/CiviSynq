@@ -1,4 +1,3 @@
-
 const express = require('express');
 const mongoose = require('mongoose');
 const { Readable } = require('stream');
@@ -60,6 +59,51 @@ const uploadToCloudinary = (buffer) => {
     Readable.from([buffer]).pipe(uploadStream);
   });
 };
+
+
+// Approximate distance between two GPS coordinates in metres.
+const distanceMetres = (aLat, aLng, bLat, bLng) => {
+  const toRad = (v) => (v * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+const normalizedText = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Citizens can check likely duplicates before submitting. This is a suggestion only;
+// nearby reports are never merged automatically.
+router.post('/check-duplicates', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'citizen') return res.status(403).json({ message: 'Only citizens can check similar complaints.' });
+    const category = normalizeCategory(req.body.category);
+    const title = normalizedText(req.body.title);
+    const description = normalizedText(req.body.description);
+    const location = normalizedText(req.body.location);
+    const lat = Number(req.body.latitude);
+    const lng = Number(req.body.longitude);
+    if (!category || !title || !location) return res.status(400).json({ message: 'Enter a title, category and location first.' });
+
+    const candidates = await Complaint.find({ category, duplicateOf: null, status: { $ne: 'Resolved' } })
+      .select('title category description location latitude longitude status createdAt reportedBy supportedBy duplicateReviewStatus')
+      .populate('reportedBy', 'fullName').sort({ createdAt: -1 }).limit(100).lean();
+
+    const matches = candidates.map((item) => {
+      const samePlaceText = normalizedText(item.location) === location || normalizedText(item.location).includes(location) || location.includes(normalizedText(item.location));
+      const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng) && item.latitude != null && item.longitude != null;
+      const distance = hasCoordinates ? distanceMetres(lat, lng, item.latitude, item.longitude) : null;
+      const sameWords = title.split(' ').filter((word) => word.length > 3 && (normalizedText(item.title + ' ' + item.description)).includes(word)).length;
+      const likely = (distance !== null && distance <= 300) || samePlaceText;
+      const textScore = title.split(' ').length ? sameWords / title.split(' ').length : 0;
+      return { ...item, distanceMetres: distance === null ? null : Math.round(distance), similarityScore: Math.round(textScore * 100), matchReason: distance !== null && distance <= 300 ? 'Within 300 metres' : 'Similar location text' , _likely: likely && textScore >= 0.25 };
+    }).filter((item) => item._likely).map(({ _likely, ...item }) => item).slice(0, 8);
+    return res.json({ matches, note: 'These are possible matches only. Review them before deciding whether to support an existing report or submit a separate issue.' });
+  } catch (error) {
+    console.error('Duplicate check error:', error);
+    return res.status(500).json({ message: 'Unable to check similar complaints.' });
+  }
+});
 
 // Create a new complaint
 router.post('/', authMiddleware, upload.single('image'), async (req, res) => {
@@ -168,6 +212,18 @@ router.post('/', authMiddleware, upload.single('image'), async (req, res) => {
       reportedBy: req.user.id
     });
 
+    // Civic Memory: count earlier reports of the same category at this location.
+    const earlier = await Complaint.find({ category: cleanCategory, duplicateOf: null, _id: { $ne: complaint._id } })
+      .select('status createdAt title location latitude longitude').lean();
+    const related = earlier.filter((item) => {
+      const sameText = normalizedText(item.location) === normalizedText(cleanLocation);
+      const hasCoords = parsedLatitude !== undefined && parsedLongitude !== undefined && item.latitude != null && item.longitude != null;
+      const nearby = hasCoords && distanceMetres(parsedLatitude, parsedLongitude, item.latitude, item.longitude) <= 300;
+      return sameText || nearby;
+    });
+    complaint.recurrenceCount = related.length;
+    complaint.recurrenceHistory = related.map((item) => ({ complaint: item._id, status: item.status, reportedAt: item.createdAt }));
+    if (related.some((item) => item.status !== 'Resolved')) complaint.duplicateReviewStatus = 'Pending Review';
     await complaint.save();
 
     return res.status(201).json({
@@ -453,7 +509,7 @@ router.get('/community/all', authMiddleware, async (req, res) => {
 
     const complaints = await Complaint.find({})
       .select(
-        'title category description location latitude longitude image status createdAt updatedAt reportedBy supportedBy comments'
+        'title category description location latitude longitude image status createdAt updatedAt reportedBy supportedBy comments duplicateOf duplicateComplaints duplicateReviewStatus recurrenceCount recurrenceHistory statusHistory'
       )
       .populate('reportedBy', 'fullName')
       .populate('comments.author', 'fullName')
@@ -493,7 +549,7 @@ router.get('/community/all', authMiddleware, async (req, res) => {
 
     const currentUserId = req.user.id.toString();
 
-    const communityComplaints = complaints.map((complaint) => {
+    const communityComplaints = complaints.filter((complaint) => !complaint.duplicateOf).map((complaint) => {
       const supporters = complaint.supportedBy || [];
 
       return {
