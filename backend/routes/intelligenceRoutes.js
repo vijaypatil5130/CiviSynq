@@ -136,7 +136,7 @@ router.post('/ai/suggest', authMiddleware, citizenOnly, upload.single('image'), 
     if (!allowed.includes(mimeType)) return res.status(400).json({ message: 'Use JPG, PNG or WEBP.' });
 
     const prompt = `Analyze this photo for a civic issue. Choose exactly one category from Garbage, Road Damage, Electricity, Water Supply, Drainage, Other. Return only valid JSON with keys category, title, description, confidence. Do not claim certainty if the photo is unclear. Keep title under 100 characters and description under 300 characters.`;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
