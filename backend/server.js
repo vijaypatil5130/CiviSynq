@@ -13,6 +13,7 @@ const authRoutes = require('./routes/authRoutes');
 const complaintRoutes = require('./routes/complaintRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const intelligenceRoutes = require('./routes/intelligenceRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -120,6 +121,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
 
 // Health-check route.
 app.get('/', (req, res) => {
@@ -182,6 +184,48 @@ app.use((error, req, res, next) => {
   });
 });
 
+// SLA escalation worker: marks overdue open complaints once and alerts the reporter.
+const escalateOverdueComplaints = async () => {
+  try {
+    const overdue = await require('./models/Complaint').find({
+      status: { $ne: 'Resolved' },
+      slaDueAt: { $ne: null, $lt: new Date() },
+      escalatedAt: null
+    }).select('_id title reportedBy').lean();
+
+    for (const item of overdue) {
+      const updated = await require('./models/Complaint').findOneAndUpdate(
+        { _id: item._id, escalatedAt: null, status: { $ne: 'Resolved' } },
+        {
+          $set: { escalatedAt: new Date(), escalationLevel: 1 },
+          $push: {
+            lifecycleHistory: {
+              event: 'SLA deadline exceeded',
+              details: 'The complaint passed its target response time and was automatically escalated for admin attention.',
+              actorRole: 'system',
+              createdAt: new Date()
+            }
+          }
+        },
+        { new: true }
+      );
+      if (updated) {
+        await require('./models/Notification').create({
+          recipient: item.reportedBy,
+          complaint: item._id,
+          title: 'Complaint deadline exceeded',
+          message: `Your complaint "${item.title}" has passed its target response time and has been escalated for attention.`,
+          status: updated.status,
+          isRead: false
+        });
+      }
+    }
+    if (overdue.length) console.log(`SLA worker checked ${overdue.length} overdue complaint(s).`);
+  } catch (error) {
+    console.error('SLA escalation worker failed:', error.message);
+  }
+};
+
 // Connect to MongoDB before accepting requests.
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
@@ -191,6 +235,8 @@ mongoose.connect(process.env.MONGO_URI)
 
     app.listen(PORT, () => {
       console.log(`CiviSynq Server running on port ${PORT}`);
+      escalateOverdueComplaints();
+      setInterval(escalateOverdueComplaints, 15 * 60 * 1000);
     });
   })
   .catch((error) => {

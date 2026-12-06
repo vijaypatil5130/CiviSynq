@@ -60,7 +60,7 @@ function ProtectedRoute({ children, allowedRole }) {
           setUser(authenticatedUser);
           setAuthStatus('authenticated');
         }
-      } catch (error) {
+      } catch {
         if (active) {
           setAuthStatus('error');
         }

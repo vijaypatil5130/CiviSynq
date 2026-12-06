@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
+import AreaAlerts from '../components/AreaAlerts';
+import CitizenVerificationActions from '../components/CitizenVerificationActions';
 import './Dashboard.css';
 
 function Dashboard() {
@@ -104,6 +106,8 @@ function Dashboard() {
       return;
     }
 
+    // The fetch helper updates loading state and then applies the asynchronous API response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchDashboardData();
 
     const interval = setInterval(fetchDashboardData, 30000);
@@ -584,6 +588,8 @@ function Dashboard() {
           </div>
         </section>
 
+        <AreaAlerts />
+
         {/* MOST REPORTED ISSUES */}
 
         <section className="community-section">
@@ -756,6 +762,17 @@ function Dashboard() {
                           View on Map ↗
                         </a>
                       )}
+
+                    <CitizenVerificationActions
+                      complaint={complaint}
+                      canVerify={Boolean(
+                        complaint.hasSupported ||
+                        (complaint.reportedBy?._id || complaint.reportedBy)?.toString() === currentUserId?.toString()
+                      )}
+                      onUpdated={(updated) => setCommunityComplaints(current =>
+                        current.map(item => item._id === updated._id ? { ...item, ...updated } : item)
+                      )}
+                    />
 
                     {/* SUPPORT / I FACE THIS TOO */}
 

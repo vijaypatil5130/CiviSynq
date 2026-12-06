@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { API_URL, getImageUrl } from '../config/api';
+import AdminComplaintActions from '../components/AdminComplaintActions';
 import './ComplaintDetails.css';
 
 function ComplaintDetails() {
@@ -132,13 +133,21 @@ function ComplaintDetails() {
             {complaint.status}
           </span>
 
-          {complaint.image && (
-            <img
-              className="details-image"
-              src={getImageUrl(complaint.image)}
-              alt="Reported civic issue"
-            />
-          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
+            {(complaint.beforeImage || complaint.image) && (
+              <div>
+                <h3>Before Repair</h3>
+                <img className="details-image" src={getImageUrl(complaint.beforeImage || complaint.image)} alt="Before repair evidence" />
+              </div>
+            )}
+            {complaint.afterImage && (
+              <div>
+                <h3>After Repair</h3>
+                <img className="details-image" src={getImageUrl(complaint.afterImage)} alt="After repair evidence" />
+                <small>Uploaded: {complaint.afterImageUploadedAt ? new Date(complaint.afterImageUploadedAt).toLocaleString() : 'Date unavailable'}</small>
+              </div>
+            )}
+          </div>
 
           <div className="details-section">
             <h3>Issue Information</h3>
@@ -148,6 +157,13 @@ function ComplaintDetails() {
             <p><strong>Latitude:</strong> {complaint.latitude ?? 'Not available'}</p>
             <p><strong>Longitude:</strong> {complaint.longitude ?? 'Not available'}</p>
             <p><strong>Submitted:</strong> {new Date(complaint.createdAt).toLocaleString()}</p>
+            <p><strong>Severity estimate:</strong> {complaint.severityLevel || 'Moderate'}</p>
+            <p><strong>Estimated people affected:</strong> {complaint.affectedPeopleEstimate || 1}</p>
+            <p><strong>Responsible department:</strong> {complaint.department || 'Not assigned'}</p>
+            <p><strong>Assigned staff:</strong> {complaint.assignedStaff || 'Not assigned'}</p>
+            <p><strong>Ward:</strong> {complaint.ward || 'Not assigned'}</p>
+            <p><strong>SLA target:</strong> {complaint.slaDueAt ? new Date(complaint.slaDueAt).toLocaleString() : 'Not available'}</p>
+            <p><strong>Escalated:</strong> {complaint.escalatedAt ? new Date(complaint.escalatedAt).toLocaleString() : 'No'}</p>
           </div>
 
           <div className="details-section">
@@ -174,7 +190,7 @@ function ComplaintDetails() {
             >
               <option value="Pending">Pending</option>
               <option value="In Progress">In Progress</option>
-              <option value="Resolved">Resolved</option>
+              <option value="Resolved" disabled={!complaint.afterImage}>Resolved (requires after photo)</option>
             </select>
 
             {statusSaving && <p>Updating status...</p>}
@@ -183,6 +199,29 @@ function ComplaintDetails() {
               <p style={{ color: statusMessage.includes('successfully') ? 'green' : 'red' }}>
                 {statusMessage}
               </p>
+            )}
+          </div>
+
+          <div className="details-section">
+            <h3>Department Assignment & Repair Evidence</h3>
+            <AdminComplaintActions
+              complaint={complaint}
+              onUpdated={(updated) => setComplaint(previous => ({ ...previous, ...updated }))}
+            />
+          </div>
+
+          <div className="details-section">
+            <h3>Transparent Complaint Lifecycle</h3>
+            {(complaint.lifecycleHistory || []).length === 0 ? <p>No lifecycle events recorded yet.</p> : (
+              <ol>
+                {[...(complaint.lifecycleHistory || [])].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).map((event, index) => (
+                  <li key={event._id || index} style={{ marginBottom: 10 }}>
+                    <strong>{event.event}</strong>
+                    <p>{event.details}</p>
+                    <small>{new Date(event.createdAt).toLocaleString()}</small>
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
 

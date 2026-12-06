@@ -1,0 +1,54 @@
+CiviSynq advanced feature setup
+
+1. Keep all existing backend environment variables unchanged:
+   MONGO_URI
+   JWT_SECRET
+   CLOUDINARY_CLOUD_NAME
+   CLOUDINARY_API_KEY
+   CLOUDINARY_API_SECRET
+   FRONTEND_URL (if used)
+
+2. Optional AI image suggestions:
+   Add GEMINI_API_KEY to the backend environment variables in your local .env
+   and in your hosting provider's environment settings. Never commit the key
+   to GitHub or place it in frontend code. Without this key, image-based AI
+   suggestions return a clear "not enabled" message; ordinary reporting still
+   works.
+
+3. Location search:
+   Address search and reverse geocoding use the Photon OpenStreetMap-based
+   geocoding service through the backend. No API key is required. Requests are
+   debounced in the frontend. Geocoding depends on the external service being
+   reachable.
+
+4. Voice reporting:
+   Uses the browser's built-in SpeechRecognition/Web Speech API when available.
+   English (India) and Kannada are offered. Browser support and microphone
+   permission are required; typing remains available as a fallback.
+
+5. SLA rules:
+   Default target times are currently configured in backend/routes/complaintRoutes.js:
+   Electricity 12h; Water Supply 24h; Drainage 24h; Garbage 24h;
+   Road Damage 72h; Other 72h.
+   The backend worker checks overdue open complaints every 15 minutes and
+   records a one-time escalation notification.
+
+6. Ward performance:
+   Ward statistics become useful after an admin enters the ward while assigning
+   a department to each complaint. Existing records are not assigned a ward
+   automatically.
+
+7. Before/after evidence:
+   New citizen complaints require a before-repair photo. An admin uploads the
+   after-repair photo to move the complaint to Resolved/Awaiting Verification.
+   The reporting citizen or a citizen who supported the complaint can verify
+   the repair or dispute it. Both images are stored through Cloudinary.
+
+8. Civic impact and asset health:
+   Civic Impact Score is a transparent rule-based prioritization estimate using
+   citizen-entered severity and estimated affected people, recurrence, age and
+   support. Public Asset Health remains a complaint-history-based risk estimate,
+   not a physical inspection or a guaranteed prediction of failure.
+
+After changing backend source, redeploy the backend. After changing frontend
+source, rebuild/redeploy the frontend. Do not upload .env files to GitHub.

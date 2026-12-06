@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AdminComplaintMap from '../components/AdminComplaintMap';
+import CivicIntelligencePanel from '../components/CivicIntelligencePanel';
+import AdminComplaintActions from '../components/AdminComplaintActions';
 import { API_URL, getImageUrl } from '../config/api';
 import './AdminDashboard.css';
 
@@ -57,6 +59,8 @@ function AdminDashboard() {
       return;
     }
 
+    // The fetch helper updates loading state and then applies the asynchronous API response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchComplaints();
     const loadCivicInsights = async () => {
       try {
@@ -130,6 +134,13 @@ function AdminDashboard() {
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  const handleComplaintUpdated = (updatedComplaint) => {
+    if (!updatedComplaint?._id) return;
+    setComplaints(previous => previous.map(item =>
+      item._id === updatedComplaint._id ? { ...item, ...updatedComplaint } : item
+    ));
   };
 
   const handleLogout = () => {
@@ -311,6 +322,8 @@ function AdminDashboard() {
           {loading && <p>Loading complaint locations...</p>}
         </section>
 
+        <CivicIntelligencePanel />
+
         <section className="admin-complaints" style={{ marginBottom: 24 }}>
           <div className="admin-section-heading"><div><p className="admin-eyebrow">CIVISYNQ INTELLIGENCE</p><h2>Duplicate Review & Civic Memory</h2><p>Review possible duplicate reports and identify locations with recurring civic issues.</p></div></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
@@ -481,12 +494,21 @@ function AdminDashboard() {
                   {complaint.description}
                 </p>
 
-                {complaint.image && (
-                  <img
-                    className="admin-complaint-image"
-                    src={getImageUrl(complaint.image)}
-                    alt="Citizen reported issue"
-                  />
+                {(complaint.beforeImage || complaint.image || complaint.afterImage) && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
+                    {(complaint.beforeImage || complaint.image) && (
+                      <div>
+                        <small>Before repair</small>
+                        <img className="admin-complaint-image" src={getImageUrl(complaint.beforeImage || complaint.image)} alt="Before repair evidence" />
+                      </div>
+                    )}
+                    {complaint.afterImage && (
+                      <div>
+                        <small>After repair</small>
+                        <img className="admin-complaint-image" src={getImageUrl(complaint.afterImage)} alt="After repair evidence" />
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 <div className="admin-complaint-details">
@@ -516,6 +538,8 @@ function AdminDashboard() {
                   </a>
                 )}
 
+                <AdminComplaintActions complaint={complaint} onUpdated={handleComplaintUpdated} />
+
                 <div className="admin-card-actions">
                   <Link
                     to={`/complaint-details/${complaint._id}`}
@@ -539,7 +563,7 @@ function AdminDashboard() {
                     >
                       <option value="Pending">Pending</option>
                       <option value="In Progress">In Progress</option>
-                      <option value="Resolved">Resolved</option>
+                      <option value="Resolved" disabled={!complaint.afterImage}>Resolved (requires after photo)</option>
                     </select>
 
                     {updatingId === complaint._id && (

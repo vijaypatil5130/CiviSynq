@@ -49,6 +49,28 @@ function MyComplaints() {
     fetchComplaints();
   }, []);
 
+  const submitVerification = async (complaintId, decision) => {
+    const note = decision === 'still_exists'
+      ? (window.prompt('Tell the admin what is still wrong (optional):') || '')
+      : '';
+    try {
+      const response = await fetch(`${API_URL}/intelligence/citizen/${complaintId}/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ decision, note })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to submit verification.');
+      setComplaints(current => current.map(item => item._id === complaintId ? { ...item, ...data.complaint } : item));
+      window.alert(data.message);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
   const getStatusClass = (status) => {
     if (status === 'Resolved') return 'resolved';
     if (status === 'In Progress') return 'in-progress';
@@ -273,17 +295,31 @@ function MyComplaints() {
                         {complaint.description}
                       </p>
 
-                      {complaint.image && (
-                        <div className="complaint-image-wrapper">
-                          <img
-                            src={
-  complaint.image?.startsWith('http')
-    ? complaint.image
-    : getImageUrl(complaint.image)
-}
-                            alt="Reported civic issue"
-                            className="complaint-image"
-                          />
+                      {(complaint.beforeImage || complaint.image || complaint.afterImage) && (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12, margin: '14px 0' }}>
+                          {(complaint.beforeImage || complaint.image) && (
+                            <div>
+                              <strong style={{ display: 'block', marginBottom: 6 }}>Before repair</strong>
+                              <img
+                                src={/^https?:\/\//i.test(complaint.beforeImage || complaint.image) ? (complaint.beforeImage || complaint.image) : getImageUrl(complaint.beforeImage || complaint.image)}
+                                alt="Before repair civic issue evidence"
+                                className="complaint-image"
+                                style={{ width: '100%', maxHeight: 230, objectFit: 'cover', borderRadius: 10 }}
+                              />
+                            </div>
+                          )}
+                          {complaint.afterImage && (
+                            <div>
+                              <strong style={{ display: 'block', marginBottom: 6 }}>After repair</strong>
+                              <img
+                                src={/^https?:\/\//i.test(complaint.afterImage) ? complaint.afterImage : getImageUrl(complaint.afterImage)}
+                                alt="After repair evidence"
+                                className="complaint-image"
+                                style={{ width: '100%', maxHeight: 230, objectFit: 'cover', borderRadius: 10 }}
+                              />
+                              <small>Uploaded {complaint.afterImageUploadedAt ? new Date(complaint.afterImageUploadedAt).toLocaleString() : ''}</small>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -296,6 +332,11 @@ function MyComplaints() {
                           <strong>Reported on:</strong>{' '}
                           {new Date(complaint.createdAt).toLocaleDateString()}
                         </p>
+                        {complaint.department && <p><strong>Responsible department:</strong> {complaint.department}</p>}
+                        {complaint.assignedStaff && <p><strong>Assigned officer:</strong> {complaint.assignedStaff}</p>}
+                        {complaint.ward && <p><strong>Ward:</strong> {complaint.ward}</p>}
+                        {complaint.slaDueAt && <p><strong>Target response by:</strong> {new Date(complaint.slaDueAt).toLocaleString()}</p>}
+                        {complaint.escalatedAt && <p><strong>Escalated:</strong> {new Date(complaint.escalatedAt).toLocaleString()}</p>}
 
                         {complaint.latitude != null &&
                           complaint.longitude != null && (
@@ -347,6 +388,34 @@ function MyComplaints() {
                           />
                         </div>
                       </div>
+
+                      {complaint.afterImage && (
+                        <section style={{ marginTop: 16, padding: 14, borderRadius: 10, background: '#f0fdfa', border: '1px solid #99f6e4' }}>
+                          <strong>Citizen resolution verification</strong>
+                          <p style={{ margin: '6px 0' }}>Verification status: <b>{complaint.verificationStatus || 'Awaiting Verification'}</b></p>
+                          {complaint.verificationStatus !== 'Verified' && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                              <button type="button" onClick={() => submitVerification(complaint._id, 'resolved')}>Yes, issue is resolved</button>
+                              <button type="button" onClick={() => submitVerification(complaint._id, 'still_exists')}>No, issue still exists</button>
+                            </div>
+                          )}
+                          <small>Only the original reporter or a citizen who supported this complaint can verify it.</small>
+                        </section>
+                      )}
+
+                      {complaint.lifecycleHistory?.length > 0 && (
+                        <section style={{ marginTop: 14 }}>
+                          <strong>Transparent complaint history</strong>
+                          <ol style={{ paddingLeft: 20 }}>
+                            {[...complaint.lifecycleHistory].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).map((event, index) => (
+                              <li key={event._id || `${event.event}-${index}`} style={{ margin: '7px 0', fontSize: 13 }}>
+                                <b>{event.event}</b> — {event.details}
+                                <br /><small>{new Date(event.createdAt).toLocaleString()}</small>
+                              </li>
+                            ))}
+                          </ol>
+                        </section>
+                      )}
                     </div>
                   );
                 })}

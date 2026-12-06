@@ -197,10 +197,21 @@ router.patch('/:id/status', authMiddleware, adminOnly, async (req, res) => {
     }
     const complaint = await Complaint.findById(req.params.id);
     if (!complaint) return res.status(404).json({ message: 'Complaint not found.' });
+    if (status === 'Resolved' && !complaint.afterImage) {
+      return res.status(400).json({ message: 'Upload an after-repair photo before marking this complaint resolved.' });
+    }
 
     const previousStatus = complaint.status;
     complaint.status = status;
-    if (previousStatus !== status) complaint.statusHistory.push({ status, changedAt: new Date() });
+    if (previousStatus !== status) {
+      complaint.statusHistory.push({ status, changedAt: new Date(), changedBy: req.user.id });
+      complaint.lifecycleHistory.push({
+        event: 'Complaint status updated',
+        details: `Status changed from ${previousStatus} to ${status}.`,
+        actor: req.user.id,
+        actorRole: 'admin'
+      });
+    }
     await complaint.save();
 
     if (previousStatus !== status) {

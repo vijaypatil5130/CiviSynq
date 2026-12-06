@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const { Readable } = require('stream');
 
 const Complaint = require('../models/Complaint');
+const Notification = require('../models/Notification');
 const authMiddleware = require('../middleware/authMiddleware');
 const upload = require('../middleware/uploadMiddleware');
 const cloudinary = require('../config/cloudinary');
@@ -121,6 +122,8 @@ router.post('/', authMiddleware, upload.single('image'), async (req, res) => {
       category,
       description,
       location,
+      severityLevel,
+      affectedPeopleEstimate,
       latitude,
       longitude
     } = req.body;
@@ -197,19 +200,45 @@ router.post('/', authMiddleware, upload.single('image'), async (req, res) => {
       }
     }
 
-    if (req.file) {
-      uploadedImage = await uploadToCloudinary(req.file.buffer);
+    if (!req.file) {
+      return res.status(400).json({ message: 'Upload a before-repair photo so the issue can be compared with repair evidence later.' });
     }
+    uploadedImage = await uploadToCloudinary(req.file.buffer);
 
     const complaint = new Complaint({
       title: cleanTitle,
       category: cleanCategory,
       description: cleanDescription,
       location: cleanLocation,
+      severityLevel: ['Low', 'Moderate', 'High', 'Critical'].includes(severityLevel) ? severityLevel : 'Moderate',
+      affectedPeopleEstimate: Math.max(1, Math.min(100000, Number(affectedPeopleEstimate) || 1)),
       latitude: parsedLatitude,
       longitude: parsedLongitude,
       image: uploadedImage ? uploadedImage.secure_url : '',
-      reportedBy: req.user.id
+      beforeImage: uploadedImage ? uploadedImage.secure_url : '',
+      reportedBy: req.user.id,
+      department: ({
+        Garbage: 'Sanitation',
+        'Road Damage': 'Road Maintenance',
+        Electricity: 'Electricity',
+        'Water Supply': 'Water Supply',
+        Drainage: 'Drainage',
+        Other: 'General Civic Services'
+      })[cleanCategory],
+      slaDueAt: new Date(Date.now() + ({
+        Electricity: 12,
+        'Water Supply': 24,
+        Drainage: 24,
+        Garbage: 24,
+        'Road Damage': 72,
+        Other: 72
+      })[cleanCategory] * 60 * 60 * 1000),
+      lifecycleHistory: [{
+        event: 'Complaint submitted',
+        details: 'Citizen submitted the issue with its original evidence.',
+        actor: req.user.id,
+        actorRole: 'citizen'
+      }]
     });
 
     // Civic Memory: count earlier reports of the same category at this location.
@@ -224,7 +253,48 @@ router.post('/', authMiddleware, upload.single('image'), async (req, res) => {
     complaint.recurrenceCount = related.length;
     complaint.recurrenceHistory = related.map((item) => ({ complaint: item._id, status: item.status, reportedAt: item.createdAt }));
     if (related.some((item) => item.status !== 'Resolved')) complaint.duplicateReviewStatus = 'Pending Review';
+    if (related.length) {
+      complaint.lifecycleHistory.push({
+        event: 'Recurring issue detected',
+        details: `${related.length} earlier report(s) were found for this category and location.`,
+        actorRole: 'system'
+      });
+    }
     await complaint.save();
+
+    // Notify citizens who previously reported or supported issues within 3 km.
+    // Their earlier map reports act as an explicit area-interest signal.
+    if (parsedLatitude !== undefined && parsedLongitude !== undefined) {
+      try {
+        const nearbyReports = await Complaint.find({
+          _id: { $ne: complaint._id },
+          duplicateOf: null,
+          latitude: { $ne: null },
+          longitude: { $ne: null }
+        }).select('reportedBy supportedBy latitude longitude').limit(500).lean();
+
+        const recipients = new Set();
+        for (const report of nearbyReports) {
+          const metres = distanceMetres(parsedLatitude, parsedLongitude, report.latitude, report.longitude);
+          if (metres <= 3000) {
+            if (report.reportedBy) recipients.add(String(report.reportedBy));
+            for (const supporter of report.supportedBy || []) recipients.add(String(supporter));
+          }
+        }
+        recipients.delete(String(req.user.id));
+        const alerts = [...recipients].slice(0, 50).map(recipient => ({
+          recipient,
+          complaint: complaint._id,
+          title: 'New civic issue reported near your area',
+          message: `${cleanCategory} issue reported near ${cleanLocation}. Open CiviSynq to view the location and details.`,
+          status: 'Pending',
+          isRead: false
+        }));
+        if (alerts.length) await Notification.insertMany(alerts);
+      } catch (alertError) {
+        console.error('Nearby civic alert delivery failed:', alertError.message);
+      }
+    }
 
     return res.status(201).json({
       message: 'Complaint submitted successfully.',
@@ -509,7 +579,7 @@ router.get('/community/all', authMiddleware, async (req, res) => {
 
     const complaints = await Complaint.find({})
       .select(
-        'title category description location latitude longitude image status createdAt updatedAt reportedBy supportedBy comments duplicateOf duplicateComplaints duplicateReviewStatus recurrenceCount recurrenceHistory statusHistory'
+        'title category description location latitude longitude image beforeImage status createdAt updatedAt reportedBy supportedBy comments duplicateOf duplicateComplaints duplicateReviewStatus recurrenceCount recurrenceHistory statusHistory afterImage afterImageUploadedAt verificationStatus resolutionVotes lifecycleHistory department assignedStaff ward slaDueAt escalatedAt'
       )
       .populate('reportedBy', 'fullName')
       .populate('comments.author', 'fullName')
