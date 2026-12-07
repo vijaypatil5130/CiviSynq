@@ -1276,3 +1276,44 @@
   color: #172554;
   font-family: Arial, sans-serif;
 }
+/* Profile icon beside Logout */
+.dashboard-profile-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #dbeafe;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.dashboard-profile-icon:hover {
+  background: #2563eb;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+.dashboard-profile-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #dbeafe;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.dashboard-profile-icon:hover {
+  background: #2563eb;
+  color: #ffffff;
+  transform: translateY(-2px);
+}

@@ -466,6 +466,28 @@ function Dashboard() {
             )}
           </div>
 
+          <Link
+            to="/profile"
+            className="dashboard-profile-icon"
+            title="My Profile"
+            aria-label="My Profile"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="23"
+              height="23"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M5 21a7 7 0 0 1 14 0" />
+            </svg>
+          </Link>
+
           <button className="dashboard-logout" onClick={handleLogout}>
             Logout
           </button>
@@ -560,30 +582,6 @@ function Dashboard() {
             </p>
             <button onClick={() => navigate('/my-complaints')}>
               View Complaints →
-            </button>
-          </div>
-
-          <div className="dashboard-card profile-card">
-            <div className="dashboard-card-icon">👤</div>
-            <h2>My Profile</h2>
-
-            <div className="profile-information">
-              <p>
-                <strong>Name</strong>
-                <span>{user?.fullName || 'Citizen'}</span>
-              </p>
-              <p>
-                <strong>Email</strong>
-                <span>{user?.email || 'Not available'}</span>
-              </p>
-              <p>
-                <strong>Phone</strong>
-                <span>{user?.phone || 'Not available'}</span>
-              </p>
-            </div>
-
-            <button onClick={() => navigate('/profile')}>
-              Manage Profile →
             </button>
           </div>
         </section>
