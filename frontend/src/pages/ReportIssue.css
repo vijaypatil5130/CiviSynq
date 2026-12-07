@@ -114,3 +114,73 @@
     font-size: 26px;
   }
 }
+
+/* =====================================
+   CIVISYNQ - REPORT ISSUE VISIBILITY FIX
+   ===================================== */
+
+/* Form input visibility */
+.report-page .report-form input,
+.report-page .report-form select,
+.report-page .report-form textarea {
+  background-color: #ffffff !important;
+  color: #172554 !important;
+  border: 1px solid #cbd5e1;
+}
+
+/* Placeholder visibility */
+.report-page .report-form input::placeholder,
+.report-page .report-form textarea::placeholder {
+  color: #64748b !important;
+  opacity: 1;
+}
+
+/* Dropdown visibility */
+.report-page .report-form select option {
+  background: #ffffff !important;
+  color: #172554 !important;
+}
+
+/* Location search suggestions */
+.report-page .location-suggestions,
+.report-page .location-results,
+.report-page .suggestions-list,
+.report-page .search-results,
+.report-page .autocomplete-list {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px;
+}
+
+/* Individual suggestion items */
+.report-page .location-suggestions *,
+.report-page .location-results *,
+.report-page .suggestions-list *,
+.report-page .search-results *,
+.report-page .autocomplete-list * {
+  color: #172554 !important;
+}
+
+/* Suggestion hover */
+.report-page .location-suggestions > *,
+.report-page .location-results > *,
+.report-page .suggestions-list > *,
+.report-page .search-results > *,
+.report-page .autocomplete-list > * {
+  background-color: #ffffff !important;
+  cursor: pointer;
+}
+
+.report-page .location-suggestions > *:hover,
+.report-page .location-results > *:hover,
+.report-page .suggestions-list > *:hover,
+.report-page .search-results > *:hover,
+.report-page .autocomplete-list > *:hover {
+  background-color: #eff6ff !important;
+}
+
+/* Form labels */
+.report-page .report-form label {
+  color: #172554 !important;
+}
+

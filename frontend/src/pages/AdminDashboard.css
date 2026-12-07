@@ -627,3 +627,94 @@
   border: 2px solid #16a34a !important;
   font-weight: 700;
 }
+
+/* =====================================
+   CIVISYNQ - ADMIN COLOUR VISIBILITY FIX
+   ===================================== */
+
+/* Complaint Management cards */
+.admin-page .admin-complaint-card {
+  background: #ffffff !important;
+  color: #172554 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.admin-page .admin-complaint-card h3,
+.admin-page .admin-section-heading h2,
+.admin-page .admin-welcome h1 {
+  color: #172554 !important;
+}
+
+.admin-page .admin-description,
+.admin-page .admin-complaint-details p,
+.admin-page .admin-section-heading p {
+  color: #475569 !important;
+}
+
+/* Pending - RED */
+.admin-page .admin-status-badge.pending {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 1px solid #ef4444 !important;
+  font-weight: 800 !important;
+}
+
+/* In Progress - BLUE */
+.admin-page .admin-status-badge.in-progress {
+  background: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #3b82f6 !important;
+  font-weight: 800 !important;
+}
+
+/* Resolved - GREEN */
+.admin-page .admin-status-badge.resolved {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border: 1px solid #22c55e !important;
+  font-weight: 800 !important;
+}
+
+/* Status dropdown - Pending RED */
+.admin-page .admin-status-control select:has(option:checked[value="Pending"]) {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 2px solid #ef4444 !important;
+  font-weight: 800 !important;
+}
+
+/* Status dropdown - In Progress BLUE */
+.admin-page .admin-status-control select:has(option:checked[value="In Progress"]) {
+  background: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border: 2px solid #3b82f6 !important;
+  font-weight: 800 !important;
+}
+
+/* Status dropdown - Resolved GREEN */
+.admin-page .admin-status-control select:has(option:checked[value="Resolved"]) {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border: 2px solid #22c55e !important;
+  font-weight: 800 !important;
+}
+
+/* Dropdown option visibility */
+.admin-page .admin-status-control select option {
+  background: #ffffff !important;
+  color: #172554 !important;
+}
+
+/* Filters visibility */
+.admin-page .admin-filters input,
+.admin-page .admin-filters select,
+.admin-page .admin-status-control select {
+  color: #172554 !important;
+}
+
+/* Complaint details and action buttons */
+.admin-page .admin-complaint-details strong,
+.admin-page .admin-status-control label {
+  color: #172554 !important;
+}
+

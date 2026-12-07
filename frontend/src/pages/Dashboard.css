@@ -767,19 +767,26 @@
   font-weight: 700;
 }
 
+
 .recent-status.pending {
-  background: #fca5a5;
-  color: #991b1b;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #ef4444;
+  font-weight: 800;
 }
 
 .recent-status.in-progress {
   background: #dbeafe;
   color: #1d4ed8;
+  border: 1px solid #3b82f6;
+  font-weight: 800;
 }
 
 .recent-status.resolved {
-  background: #86efac;
+  background: #dcfce7;
   color: #166534;
+  border: 1px solid #22c55e;
+  font-weight: 800;
 }
 
 /* Recent Complaints */
