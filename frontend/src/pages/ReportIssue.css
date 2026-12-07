@@ -183,4 +183,49 @@
 .report-page .report-form label {
   color: #172554 !important;
 }
+/* Header right-side actions */
+.report-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.report-profile-link {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #dbeafe;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.report-profile-link:hover {
+  background: #2563eb;
+  color: white;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 600px) {
+  .report-header {
+    padding: 0 5%;
+  }
+
+  .report-header-actions {
+    gap: 12px;
+  }
+
+  .report-back {
+    font-size: 12px;
+  }
+
+  .report-profile-link {
+    width: 38px;
+    height: 38px;
+  }
+}
 
