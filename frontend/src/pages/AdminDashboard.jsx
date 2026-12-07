@@ -35,9 +35,7 @@ function AdminDashboard() {
 
     try {
       const response = await fetch(`${API_URL}/admin/all`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
+        headers: { Authorization: `Bearer ${token}` }
       });
 
       const data = await response.json();
@@ -136,7 +134,6 @@ function AdminDashboard() {
     }
   };
 
-  // ADMIN CAN DELETE ANY COMPLAINT, REGARDLESS OF STATUS.
   const deleteComplaint = async (complaintId) => {
     const confirmed = window.confirm(
       'Are you sure you want to permanently delete this complaint? This action cannot be undone.'
@@ -147,15 +144,10 @@ function AdminDashboard() {
     try {
       setDeletingId(complaintId);
 
-      const response = await fetch(
-        `${API_URL}/complaints/${complaintId}`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
+      const response = await fetch(`${API_URL}/complaints/${complaintId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
 
       const data = await response.json();
 
@@ -163,12 +155,10 @@ function AdminDashboard() {
         throw new Error(data.message || 'Unable to delete complaint.');
       }
 
-      // Remove the deleted complaint from the dashboard immediately.
       setComplaints((previous) =>
         previous.filter((item) => item._id !== complaintId)
       );
 
-      // Also remove it from the duplicate review queue, if present.
       setDuplicateQueue((previous) =>
         previous.filter((item) => item._id !== complaintId)
       );
@@ -206,10 +196,7 @@ function AdminDashboard() {
       setComplaints((previous) =>
         previous.map((complaint) =>
           complaint._id === complaintId
-            ? {
-                ...complaint,
-                status: data.complaint?.status || status
-              }
+            ? { ...complaint, status: data.complaint?.status || status }
             : complaint
         )
       );
@@ -252,9 +239,7 @@ function AdminDashboard() {
 
   const categories = useMemo(() => {
     return [
-      ...new Set(
-        complaints.map((item) => item.category).filter(Boolean)
-      )
+      ...new Set(complaints.map((item) => item.category).filter(Boolean))
     ].sort();
   }, [complaints]);
 
@@ -283,70 +268,10 @@ function AdminDashboard() {
 
   return (
     <div className="admin-page">
-
-      <style>{`
-        .admin-page .admin-stats .admin-stat.civisynq-total {
-          background: #164e63 !important;
-          border: none !important;
-        }
-
-        .admin-page .admin-stats .admin-stat.civisynq-pending {
-          background: #c2410c !important;
-          border: none !important;
-        }
-
-        .admin-page .admin-stats .admin-stat.civisynq-progress {
-          background: #1d4ed8 !important;
-          border: none !important;
-        }
-
-        .admin-page .admin-stats .admin-stat.civisynq-resolved {
-          background: #15803d !important;
-          border: none !important;
-        }
-
-        .admin-page .admin-stats .admin-stat.civisynq-total span,
-        .admin-page .admin-stats .admin-stat.civisynq-total h2,
-        .admin-page .admin-stats .admin-stat.civisynq-total p,
-        .admin-page .admin-stats .admin-stat.civisynq-pending span,
-        .admin-page .admin-stats .admin-stat.civisynq-pending h2,
-        .admin-page .admin-stats .admin-stat.civisynq-pending p,
-        .admin-page .admin-stats .admin-stat.civisynq-progress span,
-        .admin-page .admin-stats .admin-stat.civisynq-progress h2,
-        .admin-page .admin-stats .admin-stat.civisynq-progress p,
-        .admin-page .admin-stats .admin-stat.civisynq-resolved span,
-        .admin-page .admin-stats .admin-stat.civisynq-resolved h2,
-        .admin-page .admin-stats .admin-stat.civisynq-resolved p {
-          color: #ffffff !important;
-          opacity: 1 !important;
-        }
-
-        .admin-delete-button {
-          padding: 11px 17px;
-          border: none;
-          border-radius: 8px;
-          background: #fee2e2;
-          color: #b91c1c;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: background 0.2s ease;
-        }
-
-        .admin-delete-button:hover {
-          background: #fecaca;
-        }
-
-        .admin-delete-button:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-      `}</style>
-
       <header className="admin-header">
         <Link to="/admin-dashboard" className="admin-brand">
           Civi<span>Synq</span>
-          <small>ADMIN</small>
+          <small>ADMIN PORTAL</small>
         </Link>
 
         <div className="admin-header-actions">
@@ -356,17 +281,21 @@ function AdminDashboard() {
           </div>
 
           <button className="admin-logout" onClick={handleLogout}>
-            Logout
+            <span>↪</span> Logout
           </button>
         </div>
       </header>
 
       <main className="admin-container">
         <section className="admin-welcome">
-          <div>
-            <p className="admin-eyebrow">ADMIN CONTROL PANEL</p>
+          <div className="admin-welcome-content">
+            <p className="admin-eyebrow">CIVISYNQ • ADMIN CONTROL CENTRE</p>
             <h1>Admin Dashboard</h1>
-            <p>Manage, monitor and resolve citizen complaints.</p>
+            <p>Monitor civic issues, coordinate action and build a better city.</p>
+            <div className="admin-welcome-tags">
+              <span>⌖ Hubballi-Dharwad</span>
+              <span>● Civic Operations</span>
+            </div>
           </div>
 
           <button
@@ -374,31 +303,43 @@ function AdminDashboard() {
             onClick={() => fetchComplaints(true)}
             disabled={refreshing}
           >
-            {refreshing ? 'Refreshing...' : '↻ Refresh'}
+            {refreshing ? 'Refreshing...' : '↻ Refresh Data'}
           </button>
         </section>
 
         <section className="admin-stats">
           <div className="admin-stat total-stat civisynq-total">
-            <span>Total Complaints</span>
+            <div className="admin-stat-top">
+              <span>Total Complaints</span>
+              <span className="admin-stat-icon">▤</span>
+            </div>
             <h2>{complaints.length}</h2>
-            <p>All reported issues</p>
+            <p>All reported civic issues</p>
           </div>
 
           <div className="admin-stat pending-stat civisynq-pending">
-            <span>Pending</span>
+            <div className="admin-stat-top">
+              <span>Pending</span>
+              <span className="admin-stat-icon">◷</span>
+            </div>
             <h2>{pendingCount}</h2>
             <p>Awaiting attention</p>
           </div>
 
           <div className="admin-stat progress-stat civisynq-progress">
-            <span>In Progress</span>
+            <div className="admin-stat-top">
+              <span>In Progress</span>
+              <span className="admin-stat-icon">⚙</span>
+            </div>
             <h2>{progressCount}</h2>
             <p>Currently being handled</p>
           </div>
 
           <div className="admin-stat resolved-stat civisynq-resolved">
-            <span>Resolved</span>
+            <div className="admin-stat-top">
+              <span>Resolved</span>
+              <span className="admin-stat-icon">✓</span>
+            </div>
             <h2>{resolvedCount}</h2>
             <p>Successfully completed</p>
           </div>
@@ -432,53 +373,49 @@ function AdminDashboard() {
             </div>
           )}
 
-          {loading && <p>Loading complaint locations...</p>}
+          {loading && <p className="admin-message">Loading complaint locations...</p>}
         </section>
 
-        <CivicIntelligencePanel />
+        <section className="admin-intelligence-section">
+          <CivicIntelligencePanel />
+        </section>
 
-        <section className="admin-complaints" style={{ marginBottom: 24 }}>
+        <section className="admin-complaints admin-insights-section">
           <div className="admin-section-heading">
             <div>
               <p className="admin-eyebrow">CIVISYNQ INTELLIGENCE</p>
               <h2>Duplicate Review & Civic Memory</h2>
-              <p>Review possible duplicate reports and identify locations with recurring civic issues.</p>
+              <p>Review possible duplicate reports and identify recurring civic issues.</p>
             </div>
           </div>
 
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))',
-            gap: 16
-          }}>
-            <div style={{
-              border: '1px solid #dbe3ee',
-              borderRadius: 12,
-              padding: 16
-            }}>
-              <h3>Possible Duplicates ({duplicateQueue.length})</h3>
+          <div className="admin-insights-grid">
+            <div className="admin-insight-card">
+              <div className="admin-insight-heading">
+                <span className="admin-insight-icon">⧉</span>
+                <div>
+                  <h3>Possible Duplicates</h3>
+                  <span>{duplicateQueue.length} awaiting review</span>
+                </div>
+              </div>
 
               {duplicateQueue.length === 0 && (
-                <p>No reports waiting for duplicate review.</p>
+                <div className="admin-inline-empty">
+                  <span>✓</span>
+                  <p>No reports waiting for duplicate review.</p>
+                </div>
               )}
 
               {duplicateQueue.map((item) => (
-                <div key={item._id} style={{
-                  borderTop: '1px solid #e2e8f0',
-                  padding: '12px 0'
-                }}>
+                <div className="admin-duplicate-item" key={item._id}>
                   <strong>{item.title}</strong>
                   <p>{item.category} · {item.location}</p>
 
-                  <label style={{ display: 'block', marginBottom: 5 }}>
+                  <label htmlFor={`master-${item._id}`}>
                     Merge into canonical complaint
                   </label>
 
-                  <select
-                    id={`master-${item._id}`}
-                    defaultValue=""
-                    style={{ width: '100%', padding: 8 }}
-                  >
+                  <select id={`master-${item._id}`} defaultValue="">
                     <option value="">Choose matching complaint</option>
                     {complaints
                       .filter((candidate) =>
@@ -493,9 +430,10 @@ function AdminDashboard() {
                       ))}
                   </select>
 
-                  <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <div className="admin-inline-actions">
                     <button
                       type="button"
+                      className="admin-merge-button"
                       onClick={() => {
                         const selected = document.getElementById(
                           `master-${item._id}`
@@ -513,9 +451,8 @@ function AdminDashboard() {
 
                     <button
                       type="button"
-                      onClick={() =>
-                        reviewDuplicate(item._id, null, 'reject')
-                      }
+                      className="admin-reject-button"
+                      onClick={() => reviewDuplicate(item._id, null, 'reject')}
                     >
                       Reject
                     </button>
@@ -524,32 +461,35 @@ function AdminDashboard() {
               ))}
             </div>
 
-            <div style={{
-              border: '1px solid #dbe3ee',
-              borderRadius: 12,
-              padding: 16
-            }}>
-              <h3>Recurring Issue Locations ({recurringIssues.length})</h3>
-              <p style={{ fontSize: 13 }}>
+            <div className="admin-insight-card">
+              <div className="admin-insight-heading">
+                <span className="admin-insight-icon">⌖</span>
+                <div>
+                  <h3>Recurring Issue Locations</h3>
+                  <span>{recurringIssues.length} locations identified</span>
+                </div>
+              </div>
+
+              <p className="admin-insight-description">
                 Civic Memory groups reports with the same category and location text.
-                Check the report history before arranging an inspection.
+                Check report history before arranging an inspection.
               </p>
 
               {recurringIssues.length === 0 && (
-                <p>No repeated locations identified yet.</p>
+                <div className="admin-inline-empty">
+                  <span>⌖</span>
+                  <p>No repeated locations identified yet.</p>
+                </div>
               )}
 
               {recurringIssues.map((item, index) => (
                 <div
+                  className="admin-recurring-item"
                   key={`${item.category}-${item.location}-${index}`}
-                  style={{
-                    borderTop: '1px solid #e2e8f0',
-                    padding: '10px 0'
-                  }}
                 >
                   <strong>{item.category} — {item.location}</strong>
                   <p>
-                    {item.reports.length} reports · latest status: {item.latestStatus}
+                    {item.reports.length} reports · Latest status: {item.latestStatus}
                   </p>
                 </div>
               ))}
@@ -557,7 +497,7 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="admin-complaints" style={{ marginBottom: 24 }}>
+        <section className="admin-complaints admin-asset-section">
           <div className="admin-section-heading">
             <div>
               <p className="admin-eyebrow">PROACTIVE CIVIC INTELLIGENCE</p>
@@ -570,7 +510,7 @@ function AdminDashboard() {
           </div>
 
           {assetHealthLoading ? (
-            <p>Calculating asset health indicators...</p>
+            <div className="admin-message">Calculating asset health indicators...</div>
           ) : assetHealth.length === 0 ? (
             <div className="admin-empty">
               <h3>Not enough complaint data yet</h3>
@@ -580,11 +520,7 @@ function AdminDashboard() {
               </p>
             </div>
           ) : (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))',
-              gap: 16
-            }}>
+            <div className="admin-asset-grid">
               {assetHealth.map((asset) => {
                 const riskColor =
                   asset.riskLevel === 'Critical'
@@ -594,86 +530,50 @@ function AdminDashboard() {
                       : '#15803d';
 
                 return (
-                  <article
-                    key={asset.key}
-                    style={{
-                      border: '1px solid #dbe3ee',
-                      borderRadius: 14,
-                      padding: 18,
-                      background: '#fff'
-                    }}
-                  >
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      alignItems: 'center'
-                    }}>
-                      <span style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        color: riskColor,
-                        background: `${riskColor}15`,
-                        borderRadius: 20,
-                        padding: '6px 10px'
-                      }}>
+                  <article className="admin-asset-card" key={asset.key}>
+                    <div className="admin-asset-top">
+                      <span
+                        className="admin-risk-badge"
+                        style={{
+                          color: riskColor,
+                          background: `${riskColor}15`
+                        }}
+                      >
                         {asset.riskLevel}
                       </span>
 
-                      <strong style={{ fontSize: 25, color: riskColor }}>
+                      <strong style={{ color: riskColor }}>
                         {asset.healthScore}
-                        <small style={{ fontSize: 12 }}>/100</small>
+                        <small>/100</small>
                       </strong>
                     </div>
 
-                    <h3 style={{ margin: '14px 0 5px' }}>
-                      {asset.category}
-                    </h3>
+                    <h3>{asset.category}</h3>
+                    <p className="admin-asset-location">{asset.location}</p>
 
-                    <p style={{ margin: '0 0 12px', color: '#475569' }}>
-                      {asset.location}
-                    </p>
-
-                    <div style={{
-                      height: 9,
-                      background: '#e2e8f0',
-                      borderRadius: 10,
-                      overflow: 'hidden'
-                    }}>
-                      <div style={{
-                        height: '100%',
-                        width: `${asset.healthScore}%`,
-                        background: riskColor,
-                        borderRadius: 10
-                      }} />
+                    <div className="admin-health-track">
+                      <div
+                        className="admin-health-fill"
+                        style={{
+                          width: `${asset.healthScore}%`,
+                          background: riskColor
+                        }}
+                      />
                     </div>
 
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: '1fr 1fr',
-                      gap: 8,
-                      marginTop: 14,
-                      fontSize: 13
-                    }}>
+                    <div className="admin-asset-metrics">
                       <span><strong>{asset.totalReports}</strong> reports</span>
                       <span><strong>{asset.unresolvedReports}</strong> unresolved</span>
                       <span><strong>{asset.recurringReports}</strong> repeat reports</span>
                       <span><strong>{asset.oldestUnresolvedDays}</strong> days oldest open</span>
                     </div>
 
-                    <p style={{
-                      margin: '14px 0 0',
-                      fontSize: 13,
-                      color: '#334155'
-                    }}>
-                      <strong>Suggested action:</strong> {asset.recommendation}
-                    </p>
+                    <div className="admin-recommendation">
+                      <strong>Suggested action</strong>
+                      <p>{asset.recommendation}</p>
+                    </div>
 
-                    <p style={{
-                      margin: '8px 0 0',
-                      fontSize: 11,
-                      color: '#64748b'
-                    }}>
+                    <p className="admin-risk-note">
                       Risk estimate based on complaint volume, category,
                       repeat reports and unresolved age.
                     </p>
@@ -684,7 +584,7 @@ function AdminDashboard() {
           )}
         </section>
 
-        <section className="admin-complaints">
+        <section className="admin-complaints admin-management-section">
           <div className="admin-section-heading">
             <div>
               <p className="admin-eyebrow">COMPLAINT MANAGEMENT</p>
@@ -698,12 +598,15 @@ function AdminDashboard() {
           </div>
 
           <div className="admin-filters">
-            <input
-              type="text"
-              placeholder="Search title, location, citizen or email..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-            />
+            <div className="admin-search-wrap">
+              <span>⌕</span>
+              <input
+                type="text"
+                placeholder="Search title, location, citizen or email..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+              />
+            </div>
 
             <select
               value={statusFilter}
@@ -721,23 +624,17 @@ function AdminDashboard() {
             >
               <option value="All">All Categories</option>
               {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
+                <option key={category} value={category}>{category}</option>
               ))}
             </select>
           </div>
 
-          {loading && (
-            <p className="admin-message">Loading complaints...</p>
-          )}
+          {loading && <p className="admin-message">Loading complaints...</p>}
 
           {error && (
             <div className="admin-error">
               <p>{error}</p>
-              <button onClick={() => fetchComplaints(true)}>
-                Try Again
-              </button>
+              <button onClick={() => fetchComplaints(true)}>Try Again</button>
             </div>
           )}
 
@@ -768,34 +665,21 @@ function AdminDashboard() {
 
           <div className="admin-complaint-list">
             {!loading && !error && filteredComplaints.map((complaint) => (
-              <article
-                className="admin-complaint-card"
-                key={complaint._id}
-              >
+              <article className="admin-complaint-card" key={complaint._id}>
                 <div className="admin-card-top">
-                  <span className="admin-category">
-                    {complaint.category}
-                  </span>
-
+                  <span className="admin-category">{complaint.category}</span>
                   <span className={`admin-status-badge ${complaint.status.toLowerCase().replace(' ', '-')}`}>
                     {complaint.status}
                   </span>
                 </div>
 
                 <h3>{complaint.title}</h3>
-
-                <p className="admin-description">
-                  {complaint.description}
-                </p>
+                <p className="admin-description">{complaint.description}</p>
 
                 {(complaint.beforeImage || complaint.image || complaint.afterImage) && (
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))',
-                    gap: 10
-                  }}>
+                  <div className="admin-evidence-grid">
                     {(complaint.beforeImage || complaint.image) && (
-                      <div>
+                      <div className="admin-evidence-item">
                         <small>Before repair</small>
                         <img
                           className="admin-complaint-image"
@@ -806,7 +690,7 @@ function AdminDashboard() {
                     )}
 
                     {complaint.afterImage && (
-                      <div>
+                      <div className="admin-evidence-item">
                         <small>After repair</small>
                         <img
                           className="admin-complaint-image"
@@ -819,37 +703,22 @@ function AdminDashboard() {
                 )}
 
                 <div className="admin-complaint-details">
-                  <p>
-                    <strong>Location:</strong> {complaint.location}
-                  </p>
-
-                  <p>
-                    <strong>Reported by:</strong>{' '}
-                    {complaint.reportedBy?.fullName || 'Unknown'}
-                  </p>
-
-                  <p>
-                    <strong>Email:</strong>{' '}
-                    {complaint.reportedBy?.email || 'Not available'}
-                  </p>
-
-                  <p>
-                    <strong>Date:</strong>{' '}
-                    {new Date(complaint.createdAt).toLocaleString()}
-                  </p>
+                  <p><strong>Location:</strong> {complaint.location}</p>
+                  <p><strong>Reported by:</strong> {complaint.reportedBy?.fullName || 'Unknown'}</p>
+                  <p><strong>Email:</strong> {complaint.reportedBy?.email || 'Not available'}</p>
+                  <p><strong>Date:</strong> {new Date(complaint.createdAt).toLocaleString()}</p>
                 </div>
 
-                {complaint.latitude != null &&
-                  complaint.longitude != null && (
-                    <a
-                      className="admin-map-link"
-                      href={`https://www.openstreetmap.org/?mlat=${complaint.latitude}&mlon=${complaint.longitude}#map=17/${complaint.latitude}/${complaint.longitude}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      View Location on Map →
-                    </a>
-                  )}
+                {complaint.latitude != null && complaint.longitude != null && (
+                  <a
+                    className="admin-map-link"
+                    href={`https://www.openstreetmap.org/?mlat=${complaint.latitude}&mlon=${complaint.longitude}#map=17/${complaint.latitude}/${complaint.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View Location on Map →
+                  </a>
+                )}
 
                 <AdminComplaintActions
                   complaint={complaint}
@@ -879,10 +748,7 @@ function AdminDashboard() {
                     >
                       <option value="Pending">Pending</option>
                       <option value="In Progress">In Progress</option>
-                      <option
-                        value="Resolved"
-                        disabled={!complaint.afterImage}
-                      >
+                      <option value="Resolved" disabled={!complaint.afterImage}>
                         Resolved (requires after photo)
                       </option>
                     </select>
@@ -892,7 +758,6 @@ function AdminDashboard() {
                     )}
                   </div>
 
-                  {/* ADMIN DELETE BUTTON */}
                   <button
                     type="button"
                     className="admin-delete-button"
@@ -908,6 +773,11 @@ function AdminDashboard() {
             ))}
           </div>
         </section>
+
+        <footer className="admin-footer">
+          <p>© {new Date().getFullYear()} CiviSynq · Smart Civic Issue Management</p>
+          <span>Making Hubballi-Dharwad better, together.</span>
+        </footer>
       </main>
     </div>
   );
