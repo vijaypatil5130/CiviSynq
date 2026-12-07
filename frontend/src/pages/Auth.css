@@ -16,6 +16,7 @@
   padding: 42px;
   border-radius: 18px;
   box-shadow: 0 12px 45px rgba(10, 35, 75, 0.10);
+  box-sizing: border-box;
 }
 
 .auth-logo {
@@ -60,7 +61,11 @@
   font-weight: 600;
 }
 
+/* Email and other normal input fields */
 .auth-form > input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 46px;
   padding: 14px;
   border: 1px solid #dce4ef;
   border-radius: 8px;
@@ -69,8 +74,54 @@
   margin-bottom: 10px;
 }
 
-.auth-form > input:focus {
+/* Password wrapper - same dimensions as email field */
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+}
+
+.password-input-wrapper input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 14px 48px 14px 14px;
+  border: 1px solid #dce4ef;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  margin: 0;
+}
+
+.auth-form > input:focus,
+.password-input-wrapper input:focus {
   border-color: #2878df;
+}
+
+/* Password visibility toggle */
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent !important;
+  border: none !important;
+  padding: 6px !important;
+  margin: 0 !important;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none !important;
+}
+
+.password-toggle:hover {
+  color: #0f766e;
+  background: transparent !important;
 }
 
 .auth-options {
@@ -131,6 +182,7 @@
     padding: 28px 22px;
   }
 }
+
 .register-card {
   max-width: 480px;
 }
@@ -145,39 +197,4 @@
 
 .register-card .auth-form > input {
   margin-bottom: 5px;
-}
-
-/* Password visibility toggle */
-
-.password-input-wrapper {
-  position: relative;
-  width: 100%;
-}
-
-.password-input-wrapper input {
-  width: 100%;
-  padding-right: 48px;
-  box-sizing: border-box;
-}
-
-.password-toggle {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent !important;
-  border: none !important;
-  padding: 6px !important;
-  margin: 0 !important;
-  color: #64748b;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: none !important;
-}
-
-.password-toggle:hover {
-  color: #0f766e;
-  background: transparent !important;
 }
