@@ -146,3 +146,38 @@
 .register-card .auth-form > input {
   margin-bottom: 5px;
 }
+
+/* Password visibility toggle */
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-right: 48px;
+  box-sizing: border-box;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent !important;
+  border: none !important;
+  padding: 6px !important;
+  margin: 0 !important;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none !important;
+}
+
+.password-toggle:hover {
+  color: #0f766e;
+  background: transparent !important;
+}

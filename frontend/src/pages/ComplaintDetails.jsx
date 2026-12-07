@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { API_URL, getImageUrl } from '../config/api';
+import { X, ZoomIn } from 'lucide-react';
 import AdminComplaintActions from '../components/AdminComplaintActions';
 import './ComplaintDetails.css';
 
@@ -14,20 +15,18 @@ function ComplaintDetails() {
   const [error, setError] = useState('');
   const [statusSaving, setStatusSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [selectedImage, setSelectedImage] = useState(null);
 
   const token = localStorage.getItem('token');
 
   useEffect(() => {
     const fetchComplaint = async () => {
       try {
-        const response = await fetch(
-          `${API_URL}/admin/all`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
+        const response = await fetch(`${API_URL}/admin/all`, {
+          headers: {
+            Authorization: `Bearer ${token}`
           }
-        );
+        });
 
         const data = await response.json();
 
@@ -59,22 +58,36 @@ function ComplaintDetails() {
     fetchComplaint();
   }, [id, token, navigate]);
 
+  // Close image preview using Escape key
+  useEffect(() => {
+    if (!selectedImage) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedImage(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedImage]);
+
   const handleStatusChange = async (newStatus) => {
     try {
       setStatusSaving(true);
       setStatusMessage('');
 
-      const response = await fetch(
-        `${API_URL}/admin/${id}/status`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ status: newStatus })
-        }
-      );
+      const response = await fetch(`${API_URL}/admin/${id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: newStatus })
+      });
 
       const data = await response.json();
 
@@ -93,6 +106,36 @@ function ComplaintDetails() {
     } finally {
       setStatusSaving(false);
     }
+  };
+
+  const renderPhoto = (image, title, alt) => {
+    if (!image) return null;
+
+    const imageUrl = getImageUrl(image);
+
+    return (
+      <div className="details-photo-card">
+        <h3>{title}</h3>
+
+        <button
+          type="button"
+          className="details-image-button"
+          onClick={() => setSelectedImage({ url: imageUrl, title })}
+          aria-label={`View full ${title.toLowerCase()} photo`}
+        >
+          <img
+            className="details-image"
+            src={imageUrl}
+            alt={alt}
+          />
+
+          <span className="details-image-hint">
+            <ZoomIn size={17} />
+            Click to view full image
+          </span>
+        </button>
+      </div>
+    );
   };
 
   if (loading) {
@@ -133,21 +176,27 @@ function ComplaintDetails() {
             {complaint.status}
           </span>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
-            {(complaint.beforeImage || complaint.image) && (
-              <div>
-                <h3>Before Repair</h3>
-                <img className="details-image" src={getImageUrl(complaint.beforeImage || complaint.image)} alt="Before repair evidence" />
-              </div>
+          <div className="details-photos">
+            {renderPhoto(
+              complaint.beforeImage || complaint.image,
+              'Before Repair',
+              'Before repair evidence'
             )}
-            {complaint.afterImage && (
-              <div>
-                <h3>After Repair</h3>
-                <img className="details-image" src={getImageUrl(complaint.afterImage)} alt="After repair evidence" />
-                <small>Uploaded: {complaint.afterImageUploadedAt ? new Date(complaint.afterImageUploadedAt).toLocaleString() : 'Date unavailable'}</small>
-              </div>
+
+            {renderPhoto(
+              complaint.afterImage,
+              'After Repair',
+              'After repair evidence'
             )}
           </div>
+
+          {complaint.afterImage && (
+            <small>
+              Uploaded: {complaint.afterImageUploadedAt
+                ? new Date(complaint.afterImageUploadedAt).toLocaleString()
+                : 'Date unavailable'}
+            </small>
+          )}
 
           <div className="details-section">
             <h3>Issue Information</h3>
@@ -190,13 +239,17 @@ function ComplaintDetails() {
             >
               <option value="Pending">Pending</option>
               <option value="In Progress">In Progress</option>
-              <option value="Resolved" disabled={!complaint.afterImage}>Resolved (requires after photo)</option>
+              <option value="Resolved" disabled={!complaint.afterImage}>
+                Resolved (requires after photo)
+              </option>
             </select>
 
             {statusSaving && <p>Updating status...</p>}
 
             {statusMessage && (
-              <p style={{ color: statusMessage.includes('successfully') ? 'green' : 'red' }}>
+              <p style={{
+                color: statusMessage.includes('successfully') ? 'green' : 'red'
+              }}>
                 {statusMessage}
               </p>
             )}
@@ -206,21 +259,29 @@ function ComplaintDetails() {
             <h3>Department Assignment & Repair Evidence</h3>
             <AdminComplaintActions
               complaint={complaint}
-              onUpdated={(updated) => setComplaint(previous => ({ ...previous, ...updated }))}
+              onUpdated={(updated) => setComplaint(previous => ({
+                ...previous,
+                ...updated
+              }))}
             />
           </div>
 
           <div className="details-section">
             <h3>Transparent Complaint Lifecycle</h3>
-            {(complaint.lifecycleHistory || []).length === 0 ? <p>No lifecycle events recorded yet.</p> : (
+
+            {(complaint.lifecycleHistory || []).length === 0 ? (
+              <p>No lifecycle events recorded yet.</p>
+            ) : (
               <ol>
-                {[...(complaint.lifecycleHistory || [])].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).map((event, index) => (
-                  <li key={event._id || index} style={{ marginBottom: 10 }}>
-                    <strong>{event.event}</strong>
-                    <p>{event.details}</p>
-                    <small>{new Date(event.createdAt).toLocaleString()}</small>
-                  </li>
-                ))}
+                {[...(complaint.lifecycleHistory || [])]
+                  .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+                  .map((event, index) => (
+                    <li key={event._id || index} style={{ marginBottom: 10 }}>
+                      <strong>{event.event}</strong>
+                      <p>{event.details}</p>
+                      <small>{new Date(event.createdAt).toLocaleString()}</small>
+                    </li>
+                  ))}
               </ol>
             )}
           </div>
@@ -228,9 +289,7 @@ function ComplaintDetails() {
           {complaint.latitude != null && complaint.longitude != null && (
             <div className="details-section">
               <h3>Issue Coordinates</h3>
-              <p>
-                {complaint.latitude}, {complaint.longitude}
-              </p>
+              <p>{complaint.latitude}, {complaint.longitude}</p>
               <a
                 href={`https://www.openstreetmap.org/?mlat=${complaint.latitude}&mlon=${complaint.longitude}#map=17/${complaint.latitude}/${complaint.longitude}`}
                 target="_blank"
@@ -243,6 +302,38 @@ function ComplaintDetails() {
 
         </div>
       </div>
+
+      {/* Full image preview */}
+      {selectedImage && (
+        <div
+          className="image-lightbox"
+          onClick={() => setSelectedImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full image preview"
+        >
+          <button
+            type="button"
+            className="image-lightbox-close"
+            onClick={() => setSelectedImage(null)}
+            aria-label="Close image preview"
+          >
+            <X size={28} />
+          </button>
+
+          <div
+            className="image-lightbox-content"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p>{selectedImage.title}</p>
+
+            <img
+              src={selectedImage.url}
+              alt={selectedImage.title}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
